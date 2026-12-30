@@ -1,0 +1,99 @@
+<!doctype html><html lang="ko">
+<!-- MIT License
+
+Copyright (c) 2026 Daily Direction contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+ --><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>하루의 방향</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<style>
+*{box-sizing:border-box}body{--paper:white;--ink:#181818;--line:#ddd;--gray:#666;margin:auto;max-width:960px;padding:24px 5vw 70px;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif;letter-spacing:-.03em;word-break:keep-all}body.dark{--paper:#181818;--ink:#fafafa;--line:#444;--gray:#bbb;color-scheme:dark}
+header,nav,.row{display:flex;align-items:center;gap:8px}header{justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--line)}button,input,textarea{color:inherit;background:transparent;font:inherit;border:0;padding:9px;min-width:0}button,summary{cursor:pointer}button{border-radius:10px;min-height:44px}button:hover,details,textarea{background:color-mix(in srgb,var(--ink) 5%,var(--paper))}button[aria-selected=true],.main{background:var(--ink);color:var(--paper)}nav button{flex:1;font-weight:600}nav{margin:24px 0}h1{font-size:clamp(25px,5vw,38px);line-height:1.3;margin:26px 0 14px}h2{font-size:19px;margin:24px 0 8px}small,p,summary{color:var(--gray);font-size:14px}details,textarea{border-radius:14px;padding:16px}textarea{width:100%;resize:vertical;min-height:110px}input:not([type=date],[type=checkbox]){width:100%;border-bottom:1px solid var(--line)}input[type=checkbox]{accent-color:var(--ink);width:20px;height:20px;flex:none}input:checked+input{text-decoration:line-through;color:var(--gray)}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:32px}.grid>*{min-width:0}.row span{font-variant-numeric:tabular-nums;color:var(--gray);font-size:14px}footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px}#status{position:sticky;top:0;background:var(--paper);display:block}label{display:block;margin-top:18px}a{color:inherit}#goals{white-space:pre-line} @media(max-width:680px){.grid{display:block}nav{gap:0}nav button{padding:6px;font-size:14px}body{padding:16px}header{flex-wrap:wrap}}
+</style>
+<header><strong>◩　하루의 방향</strong><div><button id="theme">다크 모드</button></div></header>
+<small id="status" role="status"></small>
+<h1 id="title"></h1>
+<div class="row"><button id="prev" aria-label="이전 날">‹</button><input type="date" id="date" aria-label="날짜"><button id="next" aria-label="다음 날">›</button><button id="now">오늘</button></div>
+<nav><button>데일리 플래너</button><button>일기</button></nav>
+<main></main>
+<footer><p>이 브라우저에만 자동 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업하세요.</p>
+<button id="backup" class="main">내 기록 백업</button> <button id="restore">백업 불러오기</button><input type="file" hidden accept=".json" id="file">
+<p><a href="index.html" download="Daily-Direction.html" id="dl">빈 플래너 다운로드</a></p></footer>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),main=document.querySelector('main'),key='daily-direction-lite-v1'
+const iso=d=>d.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),today=()=>iso(new Date())
+let date=today(),page=0,data={version:1,dark:false,days:{}},last=null,blocked=false
+function validate(x){
+ const str=v=>typeof v==='string',obj=v=>v&&typeof v==='object'&&!Array.isArray(v)
+ if(!obj(x)||x.version!==1||typeof x.dark!=='boolean'||!obj(x.days)||!Object.entries(x.days).every(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&obj(v)&&Array.isArray(v.tasks)&&v.tasks.every(t=>obj(t)&&str(t.text)&&typeof t.done==='boolean'&&typeof t.star==='boolean')&&obj(v.hours)&&Object.values(v.hours).every(str)&&str(v.note)))throw Error()
+ return x
+}
+try{last=localStorage.getItem(key);if(last)data=validate(JSON.parse(last));localStorage.setItem(key,JSON.stringify(data));last=JSON.stringify(data)}catch{blocked=true;$('status').textContent='저장소를 열 수 없어요. 일반 브라우저에서 다시 열거나 작성 후 꼭 백업하세요.'}
+function save(){
+ try{if(blocked||localStorage.getItem(key)!==last)throw Error()
+ const next=JSON.stringify(data);localStorage.setItem(key,next);last=next;$('status').textContent='이 브라우저에 저장됨'}
+ catch{$('status').textContent='저장 실패 · 지금 백업한 뒤 다른 창이나 저장 공간을 확인하세요.'}
+}
+function el(parent,tag,text=''){let n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+function field(parent,value,hint,change,multi=false){let n=el(parent,multi?'textarea':'input');n.value=value;n.placeholder=hint;n.setAttribute('aria-label',hint);n.oninput=()=>{change(n.value);save()};return n}
+function move(delta){let d=new Date(date+'T12:00:00+09:00');d.setUTCDate(d.getUTCDate()+delta);date=iso(d);render()}
+$('date').onchange=e=>{if(e.target.value){date=e.target.value;render()}}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('now').onclick=()=>{date=today();page=0;render()}
+$('theme').onclick=()=>{data.dark=!data.dark;save();render()}
+const tabs=[...document.querySelectorAll('nav button')]
+tabs.forEach((b,i)=>b.onclick=()=>{page=i;render()})
+function render(){
+ $('theme').textContent=data.dark?'라이트 모드':'다크 모드';document.body.classList.toggle('dark',data.dark);$('date').value=date
+ $('title').textContent=new Date(date+'T12:00:00+09:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Seoul'})
+ tabs.forEach((b,i)=>b.setAttribute('aria-selected',String(i===page)))
+ main.replaceChildren()
+ let d=data.days[date]??{tasks:[],hours:{},note:''}
+ const touch=()=>data.days[date]=d
+ if(page===1){
+ let note=field(main,d.note,'오늘은 어땠나요? 한 줄만 남겨도 좋아요.',v=>{touch();d.note=v},true)
+ note.style.minHeight='45vh'
+ el(main,'p','날짜를 누르면 다른 날의 일기를 열 수 있어요.')
+ return}
+ let grid=el(main,'div');grid.className='grid';let left=el(grid,'div'),right=el(grid,'div')
+ let count=el(left,'h2');function tally(){count.textContent='할 일　'+d.tasks.filter(t=>t.done).length+' / '+d.tasks.length}tally()
+ const fields=[]
+ function row(t,i){
+ let r=el(left,'div');r.className='row'
+ let c=el(r,'input');c.type='checkbox';c.checked=t.done;c.disabled=i===d.tasks.length;c.setAttribute('aria-label','완료')
+ c.onchange=()=>{t.done=c.checked;save();tally()}
+ let n=field(r,t.text,'할 일을 적어보세요',v=>{touch();t.text=v;if(i===d.tasks.length){d.tasks.push(t);c.disabled=false;star.disabled=false;row({text:'',done:false,star:false},i+1)}tally()});fields.push(n)
+ let star=el(r,'button',t.star?'★':'☆');star.disabled=c.disabled;star.setAttribute('aria-label','중요 표시');star.onclick=()=>{t.star=!t.star;star.textContent=t.star?'★':'☆';save()}
+ n.onkeydown=e=>{if(e.isComposing)return;if(['Enter','ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();fields[i+(e.key==='ArrowUp'?-1:1)]?.focus()}if(e.key==='Backspace'&&!n.value&&i<d.tasks.length){e.preventDefault();d.tasks.splice(i,1);save();render();main.querySelectorAll('.grid input:not([type=checkbox])')[Math.max(0,i-1)].focus()}}
+ n.onpaste=e=>{let lines=e.clipboardData.getData('text').split(/\r?\n/).filter(v=>v.trim());if(lines.length<2)return;e.preventDefault();touch();d.tasks.splice(i+(t.text?1:0),t.text?0:1,...lines.map(text=>({text,star:false,done:false})));save();render()}
+ }
+ d.tasks.forEach(row);row({text:'',done:false,star:false},d.tasks.length)
+ el(left,'p','Enter로 다음 줄 · ☆로 중요 표시 · 여러 줄 붙여넣기 가능')
+ el(right,'h2','시간별 일정')
+ for(let h=0;h<24;h++){let r=el(right,'div');r.className='row';let hour=String(h).padStart(2,'0')+':00';el(r,'span',hour);field(r,d.hours[h]||'',h===10?'(10:30) 미팅':'일정',v=>{touch();d.hours[h]=v});if(h<8||h>20)r.style.display=d.hours[h]?'flex':'none'}
+ el(right,'button','모든 시간 보기').onclick=e=>{right.querySelectorAll('.row').forEach(r=>r.style.display='flex');e.target.remove()}
+}
+$('backup').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='나의기록-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+$('restore').onclick=()=>$('file').click()
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;e.target.value=''
+ try{let x=validate(JSON.parse(await f.text()));if(!confirm('현재 기록 전체를 백업 파일의 '+Object.keys(x.days).length+'일치 기록으로 교체할까요? 먼저 현재 기록을 백업해 두세요.'))return
+ if(localStorage.getItem(key)!==last||blocked)throw Error();let raw=JSON.stringify(x);localStorage.setItem(key,raw);last=raw;data=x;page=0;render();$('status').textContent='백업을 불러왔어요.'}catch{alert('불러오지 못했어요. 이 플래너의 백업 파일과 저장 공간을 확인하세요.')}}
+if(location.protocol==='file:')$('dl').hidden=true
+render()
+</script></html>
