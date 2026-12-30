@@ -169,10 +169,12 @@ function render(){
  let bar=box(story,'journal-tools');let hint=el(bar,'small','이 브라우저에 자동 저장돼요')
  story.addEventListener('input',()=>{hint.textContent=$('status').textContent;active.lastElementChild.classList.toggle('marked',!!recorded(d))})
  btn(bar,'일기 저장',()=>{if(save()){hint.textContent='저장되었습니다';note.blur()}},'primary')
- let q=box(body,'card');el(q,'small','선택 기록');el(q,'h2','나에게 묻는 질문')
- let qs=box(q,'questions')
- for(let [k,title] of [['good','오늘 가장 좋았던 순간은 언제였나요?'],['next','내일 꼭 하고 싶은 한 가지는 무엇인가요?']]){
- let label=el(qs,'label',title);field(label,d[k]||'','생각나는 만큼만 적어주세요.',v=>{touch();d[k]=v},true)}
+ if(d.good?.trim()||d.next?.trim()){
+  const old=el(story,'details');el(old,'summary','이전에 남긴 기록')
+  for(const [title,value] of [['좋았던 순간',d.good],['내일 할 일',d.next]]){
+   if(value?.trim()){el(old,'h3',title);el(old,'p',value).className='preserve'}
+  }
+ }
  let side=box(layout,''),mood=box(side,'card');el(mood,'h2','오늘의 에너지');let options=box(mood,'energy-options')
  for(let i=1;i<=5;i++){let b=btn(options,i,()=>{touch();d.energy=d.energy===i?null:i;save();render()},d.energy===i?'selected':'');b.setAttribute('aria-pressed',d.energy===i)}
  let scale=box(mood,'scale');el(scale,'span','많이 지침');el(scale,'span','충분함')
