@@ -49,6 +49,43 @@ button:hover{filter:brightness(.88)}.note-row input{width:17px;height:17px;min-h
 footer{padding:16px 0 32px}footer p,footer button{font-size:12px}footer a{text-decoration:underline}#status:not(:empty){position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 20px;border-radius:12px;z-index:20}
 @media(max-width:960px){.planner-columns,.journal{display:block}.planner-columns>div+div{border:0;border-top:1px solid var(--line);padding:20px 0 0;margin-top:20px}.notepad-tasks{min-height:0}}
 @media(max-width:700px){.workspace{padding:0 14px 90px}.sidebar nav{gap:6px;padding:8px 12px}.sidebar nav button{flex-direction:row;font-size:15px;min-height:48px;padding:6px}.sidebar nav button.active{background:var(--text);color:var(--card)}header{height:54px}.intro{margin:16px 0;flex-wrap:nowrap;gap:6px}.intro h1{font-size:23px}.intro button{padding:0 12px}.card{padding:18px 14px}.date-strip{padding:8px}.date-day{flex-basis:44px;min-height:60px}.date-day strong{font-size:17px}.date-strip-head>div{gap:0}.planner-heading small{display:none}.tools button{min-height:38px}.questions textarea{font-size:16px}.note-row input{margin:11px 4px}.brain{min-height:200px}.notepad .plan-memo{font-size:16px}.date-strip-head .icon{min-width:32px}}
+
+.writing .intro{margin:14px 0}
+.writing .date-strip{padding:8px 14px}
+.writing .date-day{min-height:46px;flex-direction:row;gap:3px}
+.writing .date-day strong{font-size:16px}
+.writing .date-day{flex-basis:64px}
+.writing .date-strip-head{margin:0}
+.writing .brain{display:block;border-radius:12px;border:1px solid var(--line);background:var(--input);padding:14px 16px;min-height:0;height:clamp(140px,30dvh,360px);line-height:1.8}
+.writing .brain:focus{border-color:var(--accent)}
+.writing .brain::placeholder{color:var(--muted)}
+.writing .journal-tools{border:0;align-items:center;padding-top:12px}
+.writing .journal-tools .primary{font-size:14px}
+.writing .journal .section-title h2{margin:0 0 12px}
+.writing .journal .section-title small{margin-bottom:12px}
+.writing .journal .card{min-width:0}
+.writing .journal>div{min-width:0}
+.writing .journal .entry{overflow:hidden}
+@media(max-width:700px){
+.writing .intro{margin:10px 0}
+.writing .date-strip{padding:5px 8px;margin-bottom:12px}
+.writing .date-day{min-height:40px;flex-basis:58px;border-radius:9px}
+.writing .date-strip-scroll{padding-bottom:2px;gap:3px}
+.writing .journal-tools small{font-size:11px}
+.writing .journal-tools button{padding:0 15px}
+.writing .intro h1{font-size:21px}
+.writing .intro .eyebrow{display:none}
+.writing .brain{height:clamp(120px,calc(100dvh - 480px),280px)}
+.writing .journal .card{padding:15px}
+}
+@media(max-height:600px){.writing .date-strip-scroll{display:none}.writing header{display:none}}
+
+.workspace header,.writing header{position:sticky;top:0;z-index:12;display:flex;background:var(--bg);height:64px}
+.top-tabs{display:flex;background:var(--card);padding:3px;border:1px solid var(--line);border-radius:13px}
+.top-tabs button{font-size:15px;font-weight:600;min-width:96px;min-height:38px}
+.top-tabs button[aria-pressed=true]{background:var(--text);color:var(--card)}
+@media(max-width:700px){.sidebar{display:none}.workspace{padding-bottom:32px}.top-tabs button{min-width:80px}.workspace header{height:60px}.writing .brain{height:clamp(130px,calc(100dvh - 430px),300px)}}
+@media(max-height:600px){.writing .brain{height:120px}}
 </style>
 <div class="shell"><aside class="sidebar">
 <div class="brand"><span class="brand-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7z"/></svg></span><div>하루의 방향<small>나를 이해하는 작은 기록</small></div></div>
@@ -56,7 +93,7 @@ footer{padding:16px 0 32px}footer p,footer button{font-size:12px}footer a{text-d
 <nav><button><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>데일리 플래너</button><button><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>오늘의 일기</button></nav>
 <div class="sidebar-note">이 브라우저에 자동 저장돼요.<p>기기를 바꾸기 전에 내 기록을 백업하세요.</p></div>
 </aside>
-<div class="workspace"><header><strong>하루의 방향</strong><button class="muted" id="theme"></button></header>
+<div class="workspace"><header><div class="top-tabs" role="group" aria-label="화면 선택"><button id="planTab">플래너</button><button id="journalTab">일기</button></div><button class="muted" id="theme"></button></header>
 <div role="status" id="status"></div>
 <div class="intro"><div><span class="eyebrow" id="kicker"></span><h1 id="title"></h1></div><button class="primary" id="switch"></button></div>
 <section class="card date-strip"><div class="date-strip-head"><input type="date" id="date" class="date" aria-label="날짜"><div><button id="prev" class="icon" aria-label="이전 날">←</button><button id="now" class="outline">오늘</button><button id="next" class="icon" aria-label="다음 날">→</button></div></div><div class="date-strip-scroll" id="strip"></div></section>
@@ -88,11 +125,16 @@ function box(parent,cls){let b=el(parent,'div');b.className=cls;return b}
 function btn(parent,text,fn,cls=''){let b=el(parent,'button',text);b.onclick=fn;b.className=cls;return b}
 function shift(i){let dt=new Date(date+'T12:00Z');dt.setUTCDate(dt.getUTCDate()+i);return iso(dt)}
 function go(day){if(!/^\d{4}-/.test(day))return;date=day;render()}
-function view(i){if(page===i)return;location.hash=i?'journal':'plan'}
-window.onhashchange=()=>{page=location.hash==='#journal'?1:0;render();window.scrollTo(0,0)}
+function view(i){
+ if(page!==i){page=i;render();try{location.hash=i?'journal':'plan'}catch{}}
+ window.scrollTo(0,0)
+}
+window.onhashchange=()=>{let target=location.hash==='#journal'?1:0;if(page!==target){page=target;render()}window.scrollTo(0,0)}
 $('date').onchange=e=>go(e.target.value)
 $('prev').onclick=()=>go(shift(-1));$('next').onclick=()=>go(shift(1));$('now').onclick=()=>go(today())
 $('theme').onclick=()=>{data.dark=!data.dark;save();render()}
+const topTabs=[$('planTab'),$('journalTab')]
+topTabs.forEach((b,i)=>b.onclick=()=>view(i))
 const tabs=[...document.querySelectorAll('nav button')]
 tabs.forEach((b,i)=>b.onclick=()=>view(i))
 $('switch').onclick=()=>view(1-page)
@@ -101,12 +143,14 @@ function size(n){n.style.height='auto';n.style.height=n.scrollHeight+'px'}
 function fit(){main.querySelectorAll('.note-row textarea,.simple-time-row textarea').forEach(size)}
 window.onresize=fit
 function render(){
+ document.body.classList.toggle('writing',!!page)
  document.documentElement.dataset.theme=data.dark?'dark':'light'
  $('theme').textContent=data.dark?'밝은 화면':'어두운 화면'
  $('date').value=date
  $('title').textContent=page?'오늘은 어땠나요?':'중요한 것을 먼저.'
  $('kicker').textContent=page?'하루를 돌아보는 시간':'오늘의 방향'
  $('switch').textContent=page?'계획표 보기':'✎  일기 쓰기'
+ topTabs.forEach((b,i)=>b.setAttribute('aria-pressed',page===i))
  tabs.forEach((b,i)=>{b.classList.toggle('active',page===i);b.setAttribute('aria-pressed',page===i)})
  let strip=$('strip');strip.replaceChildren()
  for(let i=-30;i<=30;i++){
@@ -122,8 +166,9 @@ function render(){
  let layout=box(main,'journal'),body=box(layout,''),story=box(body,'card'),head=box(story,'section-title')
  el(head,'h2','오늘의 일기');el(head,'small',date.replaceAll('-','. '))
  let note=field(story,d.note,'오늘 있었던 일이나 마음에 남은 순간을 자유롭게 적어보세요.',v=>{touch();d.note=v},true);note.className='brain'
- let bar=box(story,'journal-tools');el(bar,'small','이 브라우저에 자동 저장돼요')
- btn(bar,'일기 저장',()=>{if(save())render()},'primary')
+ let bar=box(story,'journal-tools');let hint=el(bar,'small','이 브라우저에 자동 저장돼요')
+ story.addEventListener('input',()=>{hint.textContent=$('status').textContent;active.lastElementChild.classList.toggle('marked',!!recorded(d))})
+ btn(bar,'일기 저장',()=>{if(save()){hint.textContent='저장되었습니다';note.blur()}},'primary')
  let q=box(body,'card');el(q,'small','선택 기록');el(q,'h2','나에게 묻는 질문')
  let qs=box(q,'questions')
  for(let [k,title] of [['good','오늘 가장 좋았던 순간은 언제였나요?'],['next','내일 꼭 하고 싶은 한 가지는 무엇인가요?']]){
